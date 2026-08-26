@@ -2,72 +2,45 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>반도체 만들기 시뮬레이터</title>
-<style>html,body{margin:0;min-height:100%;background:#e0f2f1;font-family:Arial,sans-serif}body{display:grid;place-items:center;color:#263238}.loading{font-weight:800}</style>
+<link rel="stylesheet" href="./style.css?v=3">
 </head>
 <body>
-<div class="loading">반도체 시뮬레이터 불러오는 중...</div>
-<script>
-(async()=>{
-  const SOURCE='https://raw.githubusercontent.com/pjiwon0901/semiconductor-simulator/a31783f582f3414f87329fb42c9dc155efc9b3dd/index.html';
-  try{
-    let s=await (await fetch(SOURCE,{cache:'no-store'})).text();
-
-    s=s.replace(/반도체 만들기 시뮬레이터 v5/g,'반도체 만들기 시뮬레이터');
-    s=s.replace(/원재헌\s*연구원/g,'');
-    s=s.replace(/<h1>\s*(?:⚡\s*)?반도체 시뮬레이터(?:\s*v5)?\s*<\/h1>/,'<h1>⚡ 반도체 시뮬레이터</h1>');
-
-    // 상단 오른쪽 조합대/제작대 버튼만 삭제한다.
-    s=s.replace(/\s*<button class="btn btn-sm btn-secondary" onclick="openCrafting\(\)">\s*(?:반도체\s*)?(?:조합대|제작대)\s*<\/button>/,'');
-
-    const extra=`,
-            {
-                name: '포토다이오드',
-                icon: '',
-                id: 'PHOTODIODE',
-                desc: '빛을 감지해 전기 신호로 변환하는 광센서용 반도체 소자.',
-                pattern: ['P_WAFER', 'N_WAFER', 'METAL', 'METAL', 'METAL']
-            },
-            {
-                name: '제너 다이오드',
-                icon: '',
-                id: 'ZENER',
-                desc: '역방향 항복 특성을 이용해 전압을 일정하게 유지하는 소자.',
-                pattern: ['P_WAFER', 'P_WAFER', 'N_WAFER', 'METAL', 'METAL', 'METAL']
-            },
-            {
-                name: 'N채널 MOSFET',
-                icon: '',
-                id: 'NMOS',
-                desc: '게이트 전압으로 전류를 제어하는 대표적인 전계효과 트랜지스터.',
-                pattern: ['P_WAFER', 'N_WAFER', 'N_WAFER', 'METAL', 'METAL', 'METAL']
-            },
-            {
-                name: '태양전지 셀',
-                icon: '',
-                id: 'SOLAR_CELL',
-                desc: 'PN 접합의 광기전력 효과를 이용해 빛을 전기에너지로 변환하는 소자.',
-                pattern: ['P_WAFER', 'P_WAFER', 'N_WAFER', 'N_WAFER', 'METAL', 'METAL']
-            },
-            {
-                name: 'CMOS 기본 셀',
-                icon: '',
-                id: 'CMOS_CELL',
-                desc: 'P형과 N형 소자를 함께 구성해 낮은 전력으로 논리 동작을 수행하는 기본 회로.',
-                pattern: ['P_WAFER', 'P_WAFER', 'N_WAFER', 'N_WAFER', 'METAL', 'METAL', 'METAL']
-            }`;
-
-    s=s.replace(/(\{\s*name:\s*'발광 다이오드 \(LED\)'[\s\S]*?pattern:\s*\['P_WAFER',\s*'N_WAFER',\s*'METAL',\s*'METAL'\]\s*\})/,m=>m+extra);
-
-    document.open();
-    document.write(s);
-    document.close();
-  }catch(e){
-    document.body.innerHTML='<div class="loading">원본 시뮬레이터를 불러오지 못했습니다. 새로고침해 주세요.</div>';
-    console.error(e);
-  }
-})();
-</script>
+<div id="app">
+<header>
+<div class="top-nav"><button class="btn btn-sm btn-purple" onclick="openGlossary()">용어</button></div>
+<h1>⚡ 반도체 시뮬레이터</h1>
+<div id="progress-container"><div id="progress-bar"></div></div>
+<div id="stage-indicator">준비 중...</div>
+</header>
+<main>
+<div id="screen-intro" class="screen active">
+<div style="font-size:3.5rem;margin-top:15px"></div>
+<h2 style="font-size:1.3rem;margin:10px 0">클린룸 입장을 환영합니다!</h2>
+<p style="font-size:.88rem;color:#546e7a;text-align:center;margin-bottom:20px;line-height:1.4">8대 공정을 직접 정밀 조작하여 P형/N형 반도체를 만들고,<br><b>반도체 조합대</b>에서 트랜지스터와 다이오드를 만드세요!</p>
+<div style="width:100%;display:flex;flex-direction:column;gap:10px;margin-top:auto">
+<button class="btn btn-primary" onclick="startGame()">공정 시작하기</button>
+<button class="btn btn-secondary" onclick="openCrafting()">반도체 조합대</button>
+<button class="btn btn-purple" onclick="openCollection()">수집 도감 보기</button>
+</div></div>
+<div id="screen-game" class="screen">
+<div id="visual-area"><div id="wafer"><div id="layer-oxidation" class="wafer-layer"></div><div id="layer-photo-pr" class="wafer-layer"></div><div id="layer-photo-pattern" class="wafer-layer"></div><div id="layer-etching" class="wafer-layer"></div><div id="layer-doping-p" class="wafer-layer"></div><div id="layer-doping-n" class="wafer-layer"></div><div id="layer-metallization" class="wafer-layer"></div><div id="layer-packaging" class="wafer-layer"></div></div></div>
+<div id="mission-card"><div><div id="mission-title-text">Stage Title</div><div id="mission-desc">Mission Instructions...</div></div><div id="mission-controls"></div></div>
+</div>
+<div id="screen-crafting" class="screen">
+<h2 style="font-size:1.1rem;margin-bottom:4px">반도체 조합대</h2><p style="font-size:.75rem;color:#616161;margin-bottom:8px">인벤토리 요소를 슬롯에 채워 신규 칩을 만드세요.</p>
+<div class="inventory-panel" id="inv-container"></div>
+<div class="crafting-grid"><div class="craft-slot" id="slot-0"></div><div class="craft-slot" id="slot-1"></div><div class="craft-slot" id="slot-2"></div><div class="craft-slot" id="slot-3"></div><div class="craft-slot" id="slot-4"></div><div class="craft-slot" id="slot-5"></div><div class="craft-slot" id="slot-6"></div><div class="craft-slot" id="slot-7"></div><div class="craft-slot" id="slot-8"></div></div>
+<div class="control-row" style="margin-top:auto"><button class="btn btn-sm btn-purple" onclick="openRecipes()">레시피 보기</button><button class="btn btn-sm btn-accent" onclick="resetCraftGrid()">비우기</button><button class="btn btn-success" onclick="craftItem()">조합하기!</button></div><button class="btn btn-sm btn-secondary" style="margin-top:6px" onclick="goHome()">메인으로</button>
+</div>
+<div id="screen-collection" class="screen"><h2 style="font-size:1.2rem;margin-bottom:10px">반도체 수집 도감</h2><div id="collection-list" style="width:100%;flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px"></div><button class="btn btn-secondary" style="margin-top:10px" onclick="goHome()">메인으로</button></div>
+<div id="screen-result" class="screen"><div><span class="result-badge">FABRICATION COMPLETE</span><h2 style="font-size:1.4rem;color:#37474f">공정 성공!</h2></div><div class="hero-chip-display"><div style="font-size:2.5rem" id="result-chip-icon"></div><div style="font-size:.8rem;font-weight:800;color:#fff;margin-top:4px" id="result-chip-name">P형 웨이퍼</div></div><p style="font-size:.85rem;color:#424242;line-height:1.3" id="result-chip-desc">8대 공정을 완벽히 통과했습니다!<br>새로운 웨이퍼가 인벤토리에 추가되었습니다.</p><div style="width:100%;display:flex;flex-direction:column;gap:8px"><button class="btn btn-success" onclick="openCrafting()">바로 조합대로 이동</button><button class="btn btn-secondary" onclick="startGame()">한 번 더 제작하기</button><button class="btn btn-sm btn-purple" onclick="goHome()">메인으로</button></div></div>
+</main>
+<div id="modal-feedback" class="modal-overlay"><div class="modal-card"><div id="modal-title" class="modal-title">결과</div><div id="modal-desc" class="modal-desc">내용</div><button class="btn btn-primary" id="modal-btn" onclick="closeFeedback()">확인</button></div></div>
+<div id="modal-glossary" class="modal-overlay"><div class="modal-card"><div class="modal-title info">핵심 용어 돋보기</div><div id="glossary-list" style="max-height:250px;overflow-y:auto;margin-bottom:12px"></div><button class="btn btn-sm btn-secondary" onclick="closeGlossary()">닫기</button></div></div>
+<div id="modal-recipes" class="modal-overlay"><div class="modal-card"><div class="modal-title info">조합 레시피</div><div id="recipe-list" style="max-height:300px;overflow-y:auto;margin-bottom:12px"></div><button class="btn btn-sm btn-secondary" onclick="closeRecipes()">닫기</button></div></div>
+</div>
+<script src="./app.js?v=3"></script>
 </body>
 </html>
